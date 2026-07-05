@@ -16,8 +16,7 @@ st.set_page_config(
 
 st.markdown(CSS, unsafe_allow_html=True)
 
-
-# ── Session state ─────────────────────────────────────────────────────────────
+#Session state 
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -38,8 +37,7 @@ if "session_id" not in st.session_state:
     st.session_state.session_id = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
-# ── Load resources ────────────────────────────────────────────────────────────
-
+# Load resources 
 model = None
 tokenizer = None
 model_loaded = False
@@ -54,8 +52,7 @@ except Exception as e:
 
 spider_schemas, spider_schemas_raw = load_schemas()
 
-# ── Sidebar ───────────────────────────────────────────────────────────────────
-
+# Sidebar
 with st.sidebar:
     st.markdown("# 🗄️ Generator SQL ")
     if model_loaded:
@@ -65,7 +62,6 @@ with st.sidebar:
 
     st.markdown("---")
 
-    # Spider DB selector
     if spider_schemas:
         st.markdown("**Selecteaza o baza de date**")
         db_options = ["Custom schema"] + sorted(spider_schemas.keys())
@@ -104,8 +100,7 @@ with st.sidebar:
             question = item["question"][:50]
             timestamp = item["timestamp"]
 
-            st.markdown(
-                """
+            history_item_html = """
                 <div style="background:#d4d4e4;border:1px solid #b2b2c2;border-radius:8px;
                             padding:8px 12px;margin-bottom:6px;">
                     <div style="color:#1a1a2e;font-size:13px;font-weight:500;">
@@ -115,15 +110,14 @@ with st.sidebar:
                         {timestamp}
                     </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )       
+                """.format(question=question, timestamp=timestamp)
+            st.markdown(history_item_html, unsafe_allow_html=True)
+
  
 
 col_chat, col_schema = st.columns([3, 2])
 
-# ── Schema panel ──────────────────────────────────────────────────────────────
-
+# Schema panel
 with col_schema:
     st.markdown("### Schema bazei de date")
 
@@ -191,8 +185,7 @@ with col_schema:
                     "(schema pruning + linking)."
                 )
 
-# ── Chat panel ────────────────────────────────────────────────────────────────
-
+# Chat panel 
 with col_chat:
     st.markdown("## Chat")
 
@@ -200,39 +193,42 @@ with col_chat:
 
     with chat_container:
         if not st.session_state.messages:
-            st.markdown("""
+            empty_state_html = """
             <div class="empty-state">
                 <h1>SQL Generator </h1>
                 <p>Pune o întrebare în limbaj natural și primești instructiuni SQL valide.<br>
                 Configurați schema bazei de date, apoi începem discutia</p>
             </div>
-            """, unsafe_allow_html=True)
+            """
+            st.markdown(empty_state_html, unsafe_allow_html=True)
+
         else:
             for msg in st.session_state.messages:
                 if msg["role"] == "user":
-                    st.markdown(
-                    """
+                    content = msg["content"]
+                    time_ = msg.get("time", "")
+                    html = """
                     <div class="msg-user">
                         <div>
-                            <div class="bubble">{msg["content"]}</div>
-                            <div class="timestamp">{msg.get("time", "")}</div>
+                            <div class="bubble">{c}</div>
+                            <div class="timestamp">{t}</div>
                         </div>
                     </div>
-                    """, unsafe_allow_html=True)
+                    """.format(c=content, t=time_)
+                    st.markdown(html, unsafe_allow_html=True)
                 else:
-                    sql_html = f'<div class="sql-block">{msg["content"]}</div>'
-                    st.markdown("""
+                    sql_html = '<div class="sql-block">{}</div>'.format(msg["content"])
+                    time_ = msg.get("time", "")
+                    html = """
                     <div class="msg-bot">
                         <div class="avatar">🗄️</div>
                         <div>
-                            {sql_html}
-                            <div class="timestamp">{msg.get("time", "")}</div>
+                            {sql}
+                            <div class="timestamp">{t}</div>
                         </div>
                     </div>
-                    """,
-                     unsafe_allow_html=True
-                    )
-
+                    """.format(sql=sql_html, t=time_)
+                    st.markdown(html, unsafe_allow_html=True)
     st.markdown("---")
 
  
@@ -278,15 +274,15 @@ with col_chat:
 
         st.rerun()
 
-  # Download current conversation
+# Download current conversation
     if st.session_state.messages:
         conv_lines = []
         for msg in st.session_state.messages:
-            role = "You" if msg["role"] == "user" else "SQL"
-            conv_lines.append(f"[{msg.get('time', '')}] {role}: {msg['content']}")
+              role = "You" if msg["role"] == "user" else "SQL"
+              conv_lines.append(f"[{msg.get('time', '')}] {role}: {msg['content']}")
         st.download_button(
-            "⬇️ Descarca conversatia",
-            data="\n\n".join(conv_lines),
-            file_name="conversation.txt",
-            mime="text/plain",
+               "⬇️ Descarca conversatia",
+               data="\n\n".join(conv_lines),
+               file_name="conversation.txt",
+               mime="text/plain",
         )
